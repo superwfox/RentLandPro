@@ -1,6 +1,7 @@
 package sudark2.Sudark.rentLandPro.Listener;
 
 import org.bukkit.Chunk;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.EventHandler;
@@ -20,6 +21,7 @@ import sudark2.Sudark.rentLandPro.InventoryMenu.LandMembersMenu;
 import sudark2.Sudark.rentLandPro.OneBotRelated.OneBotApi;
 import sudark2.Sudark.rentLandPro.Util.ChunkKeyUtil;
 import sudark2.Sudark.rentLandPro.Util.IdentityUtil;
+import sudark2.Sudark.rentLandPro.Util.LevelNameUtil;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -42,6 +44,11 @@ public class GeneralListener implements Listener {
             Set<Long> denyInteract,
             Set<Long> denyExplode
     ) {
+    }
+
+    private static boolean isMainWorld(World world) {
+        World main = LevelNameUtil.MainWorld;
+        return main == null || world == main;
     }
 
     @EventHandler
@@ -138,6 +145,7 @@ public class GeneralListener implements Listener {
 
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent event) {
+        if (!isMainWorld(event.getTo().getWorld())) return;
         if (event.getFrom().getChunk().equals(event.getTo().getChunk())) return;
 
         Player pl = event.getPlayer();
@@ -201,6 +209,7 @@ public class GeneralListener implements Listener {
 
     @EventHandler
     public void onPlayerBreak(BlockBreakEvent event) {
+        if (!isMainWorld(event.getBlock().getWorld())) return;
         Player pl = event.getPlayer();
         Long chunkKey = ChunkKeyUtil.genKey(event.getBlock().getChunk());
 
@@ -213,6 +222,7 @@ public class GeneralListener implements Listener {
 
     @EventHandler
     public void onPlayerPlace(BlockPlaceEvent event) {
+        if (!isMainWorld(event.getBlock().getWorld())) return;
         Player pl = event.getPlayer();
         Long chunkKey = ChunkKeyUtil.genKey(event.getBlock().getChunk());
 
@@ -226,6 +236,7 @@ public class GeneralListener implements Listener {
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() == null) return;
+        if (!isMainWorld(event.getClickedBlock().getWorld())) return;
 
         Player pl = event.getPlayer();
         Long chunkKey = ChunkKeyUtil.genKey(event.getClickedBlock().getChunk());
@@ -239,6 +250,7 @@ public class GeneralListener implements Listener {
 
     @EventHandler
     public void onBlockExplode(BlockExplodeEvent event) {
+        if (!isMainWorld(event.getBlock().getWorld())) return;
         event.blockList().removeIf(block -> {
             Long chunkKey = ChunkKeyUtil.genKey(block.getChunk());
             return LandFunctionsManager.denyExplodeChunks.contains(chunkKey);
@@ -247,6 +259,7 @@ public class GeneralListener implements Listener {
 
     @EventHandler
     public void onEntityExplode(org.bukkit.event.entity.EntityExplodeEvent event) {
+        if (!isMainWorld(event.getEntity().getWorld())) return;
         event.blockList().removeIf(block -> {
             Long chunkKey = ChunkKeyUtil.genKey(block.getChunk());
             return LandFunctionsManager.denyExplodeChunks.contains(chunkKey);
@@ -255,6 +268,7 @@ public class GeneralListener implements Listener {
 
     @EventHandler
     public void onFluidFlow(org.bukkit.event.block.BlockFromToEvent event) {
+        if (!isMainWorld(event.getToBlock().getWorld())) return;
         Long chunkKey = ChunkKeyUtil.genKey(event.getToBlock().getChunk());
         if (LandFunctionsManager.denyFluidChunks.contains(chunkKey)) {
             event.setCancelled(true);
