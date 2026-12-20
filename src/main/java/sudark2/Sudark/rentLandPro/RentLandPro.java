@@ -12,7 +12,6 @@ import sudark2.Sudark.rentLandPro.OneBotRelated.OneBotClient;
 import sudark2.Sudark.rentLandPro.Util.LevelNameUtil;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 
 public final class RentLandPro extends JavaPlugin {
 
@@ -21,16 +20,8 @@ public final class RentLandPro extends JavaPlugin {
     @Override
     public void onEnable() {
         FileManager.init();
-        try {
-            if (!sudark2.Sudark.rentLandPro.File.ConfigManager.wsToken.isBlank()) {
-                client = new OneBotClient(new URI("ws://127.0.0.1:3001/"));
-                client.connect();
-            } else {
-                getLogger().warning("未配置 QQBot.ws_token，QQ 联动已停用");
-            }
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
+        client = new OneBotClient(URI.create("ws://127.0.0.1:3001/"));
+        client.connect();
 
         sudark2.Sudark.rentLandPro.File.LandFunctionsManager.rebuildWorldSets();
 

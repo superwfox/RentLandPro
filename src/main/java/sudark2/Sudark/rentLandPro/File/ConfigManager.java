@@ -11,7 +11,6 @@ public class ConfigManager {
 
     public static String GroupId = "101";
     public static int ChunkPricePerDay = 5;
-    public static String wsToken = "";
     public static Set<Long> opUserIds = Set.of();
 
     public static void loadConfig() {
@@ -19,7 +18,6 @@ public class ConfigManager {
         FileConfiguration config = get().getConfig();
 
         GroupId = config.getString("QQBot.GroupOpenId", "");
-        wsToken = config.getString("QQBot.ws_token", "");
         Set<Long> operators = new HashSet<>();
         for (String value : config.getStringList("QQBot.OpUserIds")) {
             if (value.matches("[1-9][0-9]{0,17}")) operators.add(Long.valueOf(value));

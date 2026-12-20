@@ -17,6 +17,8 @@ public final class ProtocolChecks {
         check(message.userOpenId().equals("U"));
         check(message.target().equals("G"));
         var reply = QQProtocol.send("group", "G", "§e收到", message, 2);
+        check(reply.get("action").getAsString().equals("send"));
+        check(!reply.has("token"));
         check(reply.get("msg_id").getAsString().equals("MSG"));
         check(reply.get("msg_seq").getAsInt() == 2);
         check(reply.get("content").getAsString().equals("收到"));
