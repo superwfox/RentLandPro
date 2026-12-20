@@ -25,7 +25,11 @@ public class LandHomeMenu {
     public static final String landHomeMenuTitle = "领地菜单首页 §7| §lLands";
 
     public static void openLandHomeMenu(Player pl) {
-        String qq = IdentityUtil.getUserQQ(pl.getName());
+        String userKey = IdentityUtil.getUserKey(pl.getName());
+        if (userKey == null) {
+            pl.sendMessage("§b未找到 Courier 的 user_id 登记");
+            return;
+        }
 
         List<LandInfoManager.LandInfo> operatorLands = new ArrayList<>();
         List<LandInfoManager.LandInfo> memberLands = new ArrayList<>();
@@ -37,14 +41,14 @@ public class LandHomeMenu {
             LandInfoManager.LandInfo landInfo = landInfoMap.get(landId);
             if (landInfo == null) continue;
 
-            if (membership.operators().contains(qq)) {
+            if (membership.operators().contains(userKey)) {
                 operatorLands.add(landInfo);
-            } else if (membership.members().contains(qq)) {
+            } else if (membership.members().contains(userKey)) {
                 memberLands.add(landInfo);
             }
         }
 
-        landInfoTempMap.put(qq, new PlayerLandCache(operatorLands, memberLands));
+        landInfoTempMap.put(userKey, new PlayerLandCache(operatorLands, memberLands));
         int size = (operatorLands.size() + memberLands.size() - 1) / 9 * 9 + 9;
 
         Inventory inv = Bukkit.createInventory(null, Math.min(size, 54), landHomeMenuTitle);

@@ -58,7 +58,7 @@ public class GeneralListener implements Listener {
     }
 
     public static void rebuildPlayerDenyChunks(String playerName) {
-        String playerQQ = IdentityUtil.getUserQQ(playerName);
+        String playerKey = IdentityUtil.getUserKey(playerName);
 
         Set<Long> denyBreak = new HashSet<>();
         Set<Long> denyPlace = new HashSet<>();
@@ -71,7 +71,7 @@ public class GeneralListener implements Listener {
             boolean isMember = false;
             LandMembersManager.LandMembership membership = landMembers.get(landId);
             if (membership != null) {
-                isMember = membership.operators().contains(playerQQ) || membership.members().contains(playerQQ);
+                isMember = membership.operators().contains(playerKey) || membership.members().contains(playerKey);
             }
 
             if (isMember) continue;
@@ -114,11 +114,11 @@ public class GeneralListener implements Listener {
 
         for (var entry : playerDenyChunks.entrySet()) {
             String playerName = entry.getKey();
-            String playerQQ = IdentityUtil.getUserQQ(playerName);
+            String playerKey = IdentityUtil.getUserKey(playerName);
             DenyChunkSets sets = entry.getValue();
 
             boolean isMember = membership != null &&
-                    (membership.operators().contains(playerQQ) || membership.members().contains(playerQQ));
+                    (membership.operators().contains(playerKey) || membership.members().contains(playerKey));
 
             for (Long chunkKey : chunkKeys) {
                 if (isMember) {
@@ -155,25 +155,25 @@ public class GeneralListener implements Listener {
         LandInfoManager.LandInfo landInfo = landInfoMap.get(chunkKey);
         if (landInfo == null) return;
 
-        String playerQQ = IdentityUtil.getUserQQ(pl.getName());
-        String ownerQQ = landInfo.getLandOwnerQQ();
+        String playerKey = IdentityUtil.getUserKey(pl.getName());
+        String ownerKey = landInfo.getLandOwnerKey();
 
         LandMembersManager.LandMembership membership = landMembers.get(landInfo.getLandId());
         if (membership != null) {
-            if (membership.operators().contains(playerQQ) || membership.members().contains(playerQQ)) {
+            if (membership.operators().contains(playerKey) || membership.members().contains(playerKey)) {
                 return;
             }
         }
 
         if (!LandFunctionsManager.isVisitorAlertEnabled(landInfo.getLandId())) return;
 
-        String cooldownKey = playerQQ + ":" + landInfo.getLandId();
+        String cooldownKey = playerKey + ":" + landInfo.getLandId();
         Long lastAlert = visitorAlertCooldown.get(cooldownKey);
         long now = System.currentTimeMillis();
 
         if (lastAlert == null || now - lastAlert > VISITOR_ALERT_COOLDOWN) {
             visitorAlertCooldown.put(cooldownKey, now);
-            OneBotApi.sendVisitorAlert(ownerQQ, pl.getName(), landInfo.getLandName());
+            OneBotApi.sendVisitorAlert(ownerKey, pl.getName(), landInfo.getLandName());
         }
     }
 

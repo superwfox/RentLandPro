@@ -1,145 +1,74 @@
 package sudark2.Sudark.rentLandPro.OneBotRelated;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import sudark2.Sudark.rentLandPro.File.ConfigManager;
-
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-
+import sudark2.Sudark.rentLandPro.Util.IdentityUtil;
 import static sudark2.Sudark.rentLandPro.RentLandPro.client;
 
 public class OneBotApi {
+    private static final ThreadLocal<QQProtocol.Message> reply = new ThreadLocal<>();
+    private static final ThreadLocal<Integer> sequence = new ThreadLocal<>();
 
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy/M/d-HH:mm");
+    public static void withReply(QQProtocol.Message message, Runnable action) {
+        reply.set(message);
+        sequence.set(0);
+        try {
+            action.run();
+        } finally {
+            reply.remove();
+            sequence.remove();
+        }
+    }
+
+    public static boolean isOperator() {
+        QQProtocol.Message message = reply.get();
+        return message != null && message.isOperator(ConfigManager.opUserIds);
+    }
+
+    private static void send(String scene, String target, String content, QQProtocol.Message message) {
+        if (client == null || target == null || target.isBlank()) return;
+        int next = sequence.get() == null ? 1 : sequence.get() + 1;
+        if (message != null) sequence.set(next);
+        client.sendRequest(QQProtocol.send(scene, target, content, message, next));
+    }
 
     public static void sendG(String message) {
-        if (client == null || !client.isOpen()) return;
+        QQProtocol.Message context = reply.get();
+        if (context != null) send(context.scene(), context.target(), message, context);
+        else send("group", ConfigManager.GroupId, message, null);
+    }
 
-        JsonObject params = new JsonObject();
-        params.addProperty("group_id", ConfigManager.GroupId);
-        params.addProperty("message", stripColor(message));
-        params.addProperty("auto_escape", false);
-
-        JsonObject request = new JsonObject();
-        request.addProperty("action", "send_group_msg");
-        request.add("params", params);
-
-        try {
-            client.send(request.toString());
-        } catch (Exception e) {
-            e.printStackTrace();
+    public static void sendP(String identity, String message) {
+        QQProtocol.Message context = reply.get();
+        if (context != null && context.scene().equals("private")
+                && (identity.isBlank() || identity.equals("uid:" + context.userId()))) {
+            send("private", context.target(), message, context);
+            return;
         }
+        if (identity.matches("uid:[1-9][0-9]{0,17}")) send("private", identity, message, null);
     }
 
-    public static void sendP(String userQQ, String message) {
-        if (client == null || !client.isOpen()) return;
-
-        JsonObject params = new JsonObject();
-        params.addProperty("user_id", userQQ);
-        params.addProperty("message", stripColor(message));
-        params.addProperty("auto_escape", false);
-
-        JsonObject request = new JsonObject();
-        request.addProperty("action", "send_private_msg");
-        request.add("params", params);
-
-        try {
-            client.send(request.toString());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+    public static void sendGroupAt(String identity) {
+        sendG("地主：" + display(identity));
     }
 
-    public static void sendGroupAt(String userQQ) {
-        if (client == null || !client.isOpen()) return;
-
-        JsonObject atData = new JsonObject();
-        atData.addProperty("qq", userQQ);
-
-        JsonObject atSegment = new JsonObject();
-        atSegment.addProperty("type", "at");
-        atSegment.add("data", atData);
-
-        JsonArray msgArray = new JsonArray();
-        msgArray.add(atSegment);
-
-        JsonObject params = new JsonObject();
-        params.addProperty("group_id", ConfigManager.GroupId);
-        params.add("message", msgArray);
-
-        JsonObject request = new JsonObject();
-        request.addProperty("action", "send_group_msg");
-        request.add("params", params);
-
-        try {
-            client.send(request.toString());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+    private static String display(String identity) {
+        String name = IdentityUtil.getPlayerName(identity);
+        return name == null ? "未绑定玩家" : name;
     }
 
-    public static void sendLandCreatedNotice(String playerName, String ownerQQ, int chunkCount, int duration) {
-        String timeStr = LocalDateTime.now().format(TIME_FMT);
-        String msg = "[RENTLAND]\n" +
-                "==============\n" +
-                "地主：" + playerName + "\n" +
-                "面积：" + chunkCount + " 区块\n" +
-                "租期：" + duration + " 天\n" +
-                "==============\n" +
-                "[ " + timeStr + " ]";
-
-        sendG(msg);
-        sendGroupAt(ownerQQ);
+    public static void sendGroupAtWithMessage(String identity, String message) {
+        sendG(display(identity) + " " + message);
     }
 
-    public static void sendVisitorAlert(String ownerQQ, String visitorName, String landName) {
-        String msg = "[领地提醒] 玩家 " + visitorName + " 进入了您的领地 " + landName;
-        sendP(ownerQQ, msg);
+    public static void sendLandCreatedNotice(String playerName, String owner, int chunks, int days) {
+        sendG("[RENTLAND]\n地主：" + playerName + "\n面积：" + chunks + " 区块\n租期：" + days + " 天");
     }
 
-    public static void sendGroupAtWithMessage(String userQQ, String message) {
-        if (client == null || !client.isOpen()) return;
-
-        JsonObject atData = new JsonObject();
-        atData.addProperty("qq", userQQ);
-
-        JsonObject atSegment = new JsonObject();
-        atSegment.addProperty("type", "at");
-        atSegment.add("data", atData);
-
-        JsonObject textData = new JsonObject();
-        textData.addProperty("text", " " + stripColor(message));
-
-        JsonObject textSegment = new JsonObject();
-        textSegment.addProperty("type", "text");
-        textSegment.add("data", textData);
-
-        JsonArray msgArray = new JsonArray();
-        msgArray.add(atSegment);
-        msgArray.add(textSegment);
-
-        JsonObject params = new JsonObject();
-        params.addProperty("group_id", ConfigManager.GroupId);
-        params.add("message", msgArray);
-
-        JsonObject request = new JsonObject();
-        request.addProperty("action", "send_group_msg");
-        request.add("params", params);
-
-        try {
-            client.send(request.toString());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+    public static void sendVisitorAlert(String owner, String visitor, String land) {
+        sendP(owner, "[领地提醒] 玩家 " + visitor + " 进入了您的领地 " + land);
     }
 
-    public static void sendLandReturnNotice(String ownerQQ, String landName) {
-        sendGroupAtWithMessage(ownerQQ, "您的领地「" + landName + "」已被管理员收回，详细缘由请进一步咨询");
-    }
-
-    private static String stripColor(String msg) {
-        if (msg == null) return "";
-        return msg.replaceAll("§[0-9a-fk-or]", "");
+    public static void sendLandReturnNotice(String owner, String land) {
+        sendGroupAtWithMessage(owner, "您的领地「" + land + "」已被管理员收回，详细缘由请进一步咨询");
     }
 }

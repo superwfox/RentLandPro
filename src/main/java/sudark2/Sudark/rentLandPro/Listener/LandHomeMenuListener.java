@@ -29,9 +29,10 @@ public class LandHomeMenuListener implements Listener {
         if (slot < 0) return;
 
         Player pl = (Player) event.getView().getPlayer();
-        String qq = IdentityUtil.getUserQQ(pl.getName());
+        String userKey = IdentityUtil.getUserKey(pl.getName());
 
-        LandHomeMenu.PlayerLandCache cache = landInfoTempMap.get(qq);
+        if (userKey == null) return;
+        LandHomeMenu.PlayerLandCache cache = landInfoTempMap.get(userKey);
         if (cache == null) return;
 
         LandInfoManager.LandInfo landInfo = getLandInfoBySlot(cache, slot);
@@ -70,7 +71,7 @@ public class LandHomeMenuListener implements Listener {
         if (!event.getView().getTitle().equals(landHomeMenuTitle)) return;
 
         Player pl = (Player) event.getPlayer();
-        String qq = IdentityUtil.getUserQQ(pl.getName());
-        landInfoTempMap.remove(qq);
+        String userKey = IdentityUtil.getUserKey(pl.getName());
+        if (userKey != null) landInfoTempMap.remove(userKey);
     }
 }

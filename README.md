@@ -1,5 +1,8 @@
 # RentLandPro
 
+QQ 接入已迁移至 QQBotUtil；配置、身份核验与协议限制见 [迁移说明](QQBOT-MIGRATION.md)。
+下文原 OneBot 部署与数字 QQ 通信配置已由该说明替代。
+
 基于区块的 Minecraft 领地租赁插件，使用玩家**经验等级**作为货币，并通过 OneBot 与 QQ 群联动。
 
 ---

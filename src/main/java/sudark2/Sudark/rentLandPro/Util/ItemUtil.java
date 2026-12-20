@@ -22,15 +22,15 @@ public class ItemUtil {
         return item;
     }
 
-    public static final String qqPrefix = "§7QQ: §l";
+    public static final String uidPrefix = "§7UID: §l";
 
-    public static ItemStack createHead(String name, String lore, String qq, boolean isOp) {
+    public static ItemStack createHead(String name, String lore, String userKey, boolean isOp) {
         ItemStack item = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) item.getItemMeta();
         if (isOp) meta.setEnchantmentGlintOverride(true);
         meta.setPlayerProfile(Bukkit.createProfile(name));
         meta.setDisplayName(name);
-        meta.setLore(Arrays.asList(lore, qqPrefix + qq));
+        meta.setLore(Arrays.asList(lore, uidPrefix + userKey));
         item.setItemMeta(meta);
         return item;
     }
@@ -49,15 +49,16 @@ public class ItemUtil {
         return item;
     }
 
-    public static String extractQQFromItem(ItemStack item) {
+    public static String extractUserKeyFromItem(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         var lore = item.getItemMeta().getLore();
         if (lore == null || lore.isEmpty()) return null;
 
         for (String line : lore) {
-            String rotatedQQPrefix = "§7QQ: §7§l";
-            if (line.startsWith(rotatedQQPrefix)) {
-                return line.substring(rotatedQQPrefix.length());
+            String rotatedUidPrefix = "§7UID: §7§l";
+            if (line.startsWith(uidPrefix)) return line.substring(uidPrefix.length());
+            if (line.startsWith(rotatedUidPrefix)) {
+                return line.substring(rotatedUidPrefix.length());
             }
         }
         return null;

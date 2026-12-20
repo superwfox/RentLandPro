@@ -4,35 +4,43 @@ import org.bukkit.Bukkit;
 
 import java.io.File;
 import java.nio.file.Files;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 
 public class CourierCSVLoader {
+    public record Bindings(Map<String, String> byName, Map<String, String> byUid) {}
 
-    public static ConcurrentHashMap<String,String> QQ2ID = new ConcurrentHashMap<>();
-    public static ConcurrentHashMap<String,String> ID2QQ = new ConcurrentHashMap<>();
-
-    public static void refresh() {
-        File csvFile = new File(Bukkit.getServer().getPluginsFolder(), "Courier/allowlist.csv");
-
-        if(!csvFile.exists())return;
-        QQ2ID.clear();
-        ID2QQ.clear();
-
-        try(var reader = Files.newBufferedReader(csvFile.toPath())){
-            String line;
-            while((line = reader.readLine()) != null){
-                String[] splitLine = line.split(",");
-                if(splitLine.length < 3) continue;
-
-                String qq = splitLine[2];
-                String id = splitLine[1];
-
-                QQ2ID.put(qq,id);
-                ID2QQ.put(id,qq);
+    public static Bindings parse(List<String> lines) {
+        var names = new HashMap<String, String>();
+        var users = new HashMap<String, String>();
+        var conflicts = new HashSet<String>();
+        for (String line : lines) {
+            String[] row = line.split(",", -1);
+            if (row.length < 6 || !row[5].equals("user_id") || !row[2].matches("[1-9][0-9]{0,17}")
+                    || !row[1].matches("[A-Za-z0-9_]{1,16}")) continue;
+            String key = "uid:" + row[2];
+            String previous = names.put(row[1], key);
+            if (previous != null && !previous.equals(key)) {
+                conflicts.add(previous);
+                conflicts.add(key);
             }
-        }catch (Exception e){
-            e.printStackTrace();
+            String player = users.put(key, row[1]);
+            if (player != null && !player.equals(row[1])) conflicts.add(key);
         }
+        names.values().removeAll(conflicts);
+        users.keySet().removeAll(conflicts);
+        return new Bindings(Map.copyOf(names), Map.copyOf(users));
+    }
 
+    public static Bindings refresh() {
+        File csvFile = new File(Bukkit.getServer().getPluginsFolder(), "Courier/allowlist.csv");
+        try {
+            if (csvFile.isFile()) return parse(Files.readAllLines(csvFile.toPath()));
+        } catch (java.io.IOException failure) {
+            Bukkit.getLogger().warning("无法读取 Courier 白名单，暂停身份识别");
+        }
+        return new Bindings(Map.of(), Map.of());
     }
 }

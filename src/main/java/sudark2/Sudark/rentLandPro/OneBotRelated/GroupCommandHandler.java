@@ -9,11 +9,11 @@ import static sudark2.Sudark.rentLandPro.File.LandMembersManager.landMembers;
 
 public class GroupCommandHandler {
 
-    public static void handle(String userQQ, String msg) {
+    public static void handle(String userKey, String msg) {
         msg = msg.trim();
 
         if (msg.equals("我的领地")) {
-            handleMyLands(userQQ);
+            handleMyLands(userKey);
         } else if (msg.equals("领地列表")) {
             handleLandList();
         } else if (msg.startsWith("查询领地 ")) {
@@ -21,8 +21,8 @@ public class GroupCommandHandler {
         }
     }
 
-    private static void handleMyLands(String userQQ) {
-        String playerName = IdentityUtil.getUserID(userQQ);
+    private static void handleMyLands(String userKey) {
+        String playerName = userKey.isBlank() ? null : IdentityUtil.getPlayerName(userKey);
         if (playerName == null) {
             OneBotApi.sendG("未找到绑定的游戏账号");
             return;
@@ -36,12 +36,12 @@ public class GroupCommandHandler {
             Long landId = entry.getKey();
             LandMembersManager.LandMembership m = entry.getValue();
 
-            if (!m.operators().contains(userQQ) && !m.members().contains(userQQ)) continue;
+            if (!m.operators().contains(userKey) && !m.members().contains(userKey)) continue;
 
             LandInfoManager.LandInfo info = landInfoMap.get(landId);
             if (info == null) continue;
 
-            String role = m.operators().contains(userQQ) ? "地主" : "成员";
+            String role = m.operators().contains(userKey) ? "地主" : "成员";
             sb.append(info.getLandName())
               .append(" | ").append(info.getLandPile().length).append("区块")
               .append(" | 剩余").append(info.getDurationDaysDisplay()).append("天")
@@ -66,7 +66,7 @@ public class GroupCommandHandler {
                 sb.append("... 共 ").append(landInfoMap.size()).append(" 个领地");
                 break;
             }
-            String ownerName = IdentityUtil.getUserID(info.getLandOwnerQQ());
+            String ownerName = IdentityUtil.getPlayerName(info.getLandOwnerKey());
             sb.append(info.getLandName())
               .append(" | ").append(ownerName != null ? ownerName : "?")
               .append(" | ").append(info.getLandPile().length).append("区块")
@@ -80,7 +80,7 @@ public class GroupCommandHandler {
         landName = landName.trim();
         for (var info : landInfoMap.values()) {
             if (info.getLandName().equals(landName)) {
-                String ownerName = IdentityUtil.getUserID(info.getLandOwnerQQ());
+                String ownerName = IdentityUtil.getPlayerName(info.getLandOwnerKey());
                 String msg = "[领地信息]\n" +
                         "名称: " + info.getLandName() + "\n" +
                         "地主: " + (ownerName != null ? ownerName : "?") + "\n" +

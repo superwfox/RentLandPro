@@ -21,7 +21,7 @@ public class BinaryEditor {
     //  │ 重复 recordCount 次：                       │
     //  │   [long] landId           领地ID            │
     //  │   [UTF]  landName         领地名称          │
-    //  │   [UTF]  ownerQQ          领主QQ           │
+    //  │   [UTF]  ownerKey          领主 UID           │
     //  │   [int]  duration         租期(小时)        │
     //  │   [UTF]  materialName     标志方块名称       │
     //  │   [int]  chunkCount       区块数量          │
@@ -47,7 +47,7 @@ public class BinaryEditor {
 
                 LandInfoManager.LandInfo info = mapEntry.getValue();
                 dos.writeUTF(info.getLandName());               // 字符串 → writeUTF
-                dos.writeUTF(info.getLandOwnerQQ());
+                dos.writeUTF(info.getLandOwnerKey());
                 dos.writeInt(info.getlandDuration());           // 整数   → writeInt
                 dos.writeUTF(info.getLandSignature().name());   // Material 转 name() 存储
 
@@ -88,7 +88,7 @@ public class BinaryEditor {
                 // 读取顺序必须和写入完全一致：先 landId，再各字段
                 long landId = dis.readLong();
                 String landName = dis.readUTF();
-                String ownerQQ = dis.readUTF();
+                String ownerKey = dis.readUTF();
                 int duration = dis.readInt();
                 Material signature = Material.valueOf(dis.readUTF()); // name() → valueOf() 还原枚举
 
@@ -105,7 +105,7 @@ public class BinaryEditor {
                 }
 
                 LandInfoManager.landInfoMap.put(
-                        landId, new LandInfoManager.LandInfo(landId, landName, ownerQQ, duration, signature, pile, teleportPoint));
+                        landId, new LandInfoManager.LandInfo(landId, landName, ownerKey, duration, signature, pile, teleportPoint));
             }
 
         } catch (IOException e) {
@@ -123,9 +123,9 @@ public class BinaryEditor {
     //  │ 重复 landCount 次：                         │
     //  │   [long] landId           领地ID            │
     //  │   [int]  opCount          OP数量            │
-    //  │   [UTF × opCount]         OP 的 QQ 列表     │
+    //  │   [UTF × opCount]         OP 的 UID 列表     │
     //  │   [int]  memberCount      普通成员数量       │
-    //  │   [UTF × memberCount]     普通成员 QQ 列表   │
+    //  │   [UTF × memberCount]     普通成员 UID 列表   │
     //  └────────────────────────────────────────────┘
 
     /**

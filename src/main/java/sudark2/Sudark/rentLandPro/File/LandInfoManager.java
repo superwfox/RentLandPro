@@ -21,17 +21,17 @@ public class LandInfoManager {
 
         private final Long landId;
         private String landName;
-        private String landOwnerQQ;
+        private String landOwnerKey;
         // 租期(小时)：后端按小时倒计时，前端展示按天 (hours/24)
         private int landDuration;
         private Material landSignature;
         private Long[] landPile;
         private int[] teleportPoint;
 
-        public LandInfo(Long landId, String landName, String landOwnerQQ, int landDuration, Material landSignature, Long[] landPile, int[] teleportPoint) {
+        public LandInfo(Long landId, String landName, String landOwnerKey, int landDuration, Material landSignature, Long[] landPile, int[] teleportPoint) {
             this.landId = landId;
             this.landName = landName;
-            this.landOwnerQQ = landOwnerQQ;
+            this.landOwnerKey = landOwnerKey;
             this.landDuration = landDuration;
             this.landSignature = landSignature;
             this.landPile = landPile;
@@ -47,8 +47,8 @@ public class LandInfoManager {
             BinaryEditor.writeLandInfo();
         }
 
-        public String getLandOwnerQQ() {
-            return landOwnerQQ;
+        public String getLandOwnerKey() {
+            return landOwnerKey;
         }
 
         public int getlandDuration() {

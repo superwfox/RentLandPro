@@ -20,14 +20,18 @@ public final class RentLandPro extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        FileManager.init();
         try {
-            client = new OneBotClient(new URI("ws://127.0.0.1:3001"));
-            client.connect();
+            if (!sudark2.Sudark.rentLandPro.File.ConfigManager.wsToken.isBlank()) {
+                client = new OneBotClient(new URI("ws://127.0.0.1:3001/"));
+                client.connect();
+            } else {
+                getLogger().warning("未配置 QQBot.ws_token，QQ 联动已停用");
+            }
         } catch (URISyntaxException e) {
             throw new RuntimeException(e);
         }
 
-        FileManager.init();
         sudark2.Sudark.rentLandPro.File.LandFunctionsManager.rebuildWorldSets();
 
         Bukkit.getPluginManager().registerEvents(new GeneralListener(), this);
@@ -48,6 +52,7 @@ public final class RentLandPro extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (client != null) client.shutdown();
         LandCreationListener.cleanupAllPending();
         sudark2.Sudark.rentLandPro.File.BinaryEditor.saveAll();
         getLogger().info("§bRentLandPro §f已保存数据并卸载");

@@ -1,4 +1,4 @@
-QQGroupId: "1076566686"
+QQGroupId: "1104836438"
 #群号 ： 字符串类型（请加上双引号）
 
 ChunkPricePerDay: 1
@@ -8,3 +8,10 @@ OpQQ:
   - "2054565750"
   - "2963502563"
 #管理员QQ列表
+
+# 旧 QQGroupId / OpQQ 保留备查，不用于 QQ 开放平台认证或寻址。
+QQBot:
+  ws_token: ""
+  GroupOpenId: ""
+  # QQBotUtil 已绑定用户的数字 user_id 列表
+  OpUserIds: []

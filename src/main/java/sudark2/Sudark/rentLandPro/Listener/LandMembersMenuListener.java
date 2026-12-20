@@ -23,8 +23,7 @@ import java.util.Arrays;
 import static sudark2.Sudark.rentLandPro.File.LandMembersManager.landMembers;
 import static sudark2.Sudark.rentLandPro.InventoryMenu.LandMembersMenu.*;
 import static sudark2.Sudark.rentLandPro.RentLandPro.get;
-import static sudark2.Sudark.rentLandPro.Util.ItemUtil.extractQQFromItem;
-import static sudark2.Sudark.rentLandPro.Util.ItemUtil.qqPrefix;
+import static sudark2.Sudark.rentLandPro.Util.ItemUtil.extractUserKeyFromItem;
 
 public class LandMembersMenuListener implements Listener {
 
@@ -80,16 +79,16 @@ public class LandMembersMenuListener implements Listener {
 
             ItemStack clickedItem = event.getCurrentItem();
             if (clickedItem == null || clickedItem.getType() != Material.PLAYER_HEAD) return;
-            String memberQQ = extractQQFromItem(clickedItem);
-            if (memberQQ == null) return;
+            String memberKey = extractUserKeyFromItem(clickedItem);
+            if (memberKey == null) return;
 
             if (click == ClickType.LEFT) {
-                removeMember(pl, landId, memberQQ);
+                removeMember(pl, landId, memberKey);
                 skipNextClose.add(pl.getName());
                 pl.closeInventory();
                 LandMembersMenu.openLandMembersMenu(pl, landId, currentPage.getOrDefault(pl.getName(), 0));
             } else if (click == ClickType.RIGHT) {
-                promoteMember(pl, landId, memberQQ);
+                promoteMember(pl, landId, memberKey);
                 skipNextClose.add(pl.getName());
                 pl.closeInventory();
                 LandMembersMenu.openLandMembersMenu(pl, landId, currentPage.getOrDefault(pl.getName(), 0));
@@ -104,8 +103,8 @@ public class LandMembersMenuListener implements Listener {
                     if (click == ClickType.LEFT) {
                         String playerName = getPlayerNameFromHead(clickedItem);
                         if (playerName != null) {
-                            String playerQQ = IdentityUtil.getUserQQ(playerName);
-                            addMember(pl, landId, playerQQ);
+                            String playerKey = IdentityUtil.getUserKey(playerName);
+                            if (playerKey != null) addMember(pl, landId, playerKey);
                             skipNextClose.add(pl.getName());
                             pl.closeInventory();
                             LandMembersMenu.openLandMembersMenu(pl, landId, currentPage.getOrDefault(pl.getName(), 0));
@@ -165,25 +164,25 @@ public class LandMembersMenuListener implements Listener {
         return skullMeta.getDisplayName();
     }
 
-    private void addMember(Player pl, Long landId, String memberQQ) {
+    private void addMember(Player pl, Long landId, String memberKey) {
         LandMembersManager.LandMembership membership = landMembers.get(landId);
         if (membership == null) {
             pl.sendMessage("§7领地成员数据不存在");
             return;
         }
 
-        if (membership.operators().contains(memberQQ) || membership.members().contains(memberQQ)) {
+        if (membership.operators().contains(memberKey) || membership.members().contains(memberKey)) {
             pl.sendMessage("§7该玩家已是领地成员");
             return;
         }
 
-        membership.members().add(memberQQ);
+        membership.members().add(memberKey);
         BinaryEditor.writeLandMembers();
         GeneralListener.rebuildAllPlayersDenyChunks();
         pl.sendMessage("§b成功添加成员");
     }
 
-    private void removeMember(Player pl, Long landId, String memberQQ) {
+    private void removeMember(Player pl, Long landId, String memberKey) {
         LandMembersManager.LandMembership membership = landMembers.get(landId);
         if (membership == null) {
             pl.sendMessage("§7领地成员数据不存在");
@@ -191,22 +190,22 @@ public class LandMembersMenuListener implements Listener {
         }
 
         LandInfoManager.LandInfo info = LandInfoManager.landInfoMap.get(landId);
-        String ownerQQ = info != null ? info.getLandOwnerQQ() : null;
+        String ownerKey = info != null ? info.getLandOwnerKey() : null;
 
-        if (memberQQ.equals(ownerQQ)) {
+        if (memberKey.equals(ownerKey)) {
             pl.sendMessage("§e无法移除领地主人");
             return;
         }
 
-        if (membership.operators().contains(memberQQ)) {
-            String plQQ = IdentityUtil.getUserQQ(pl.getName());
-            if (!memberQQ.equals(ownerQQ) && (plQQ == null || !plQQ.equals(ownerQQ))) {
+        if (membership.operators().contains(memberKey)) {
+            String plKey = IdentityUtil.getUserKey(pl.getName());
+            if (!memberKey.equals(ownerKey) && (plKey == null || !plKey.equals(ownerKey))) {
                 pl.sendMessage("§e只有领主可以移除领地管理");
                 return;
             }
         }
 
-        boolean removed = membership.operators().remove(memberQQ) || membership.members().remove(memberQQ);
+        boolean removed = membership.operators().remove(memberKey) || membership.members().remove(memberKey);
         if (removed) {
             BinaryEditor.writeLandMembers();
             GeneralListener.rebuildAllPlayersDenyChunks();
@@ -216,21 +215,21 @@ public class LandMembersMenuListener implements Listener {
         }
     }
 
-    private void promoteMember(Player pl, Long landId, String memberQQ) {
+    private void promoteMember(Player pl, Long landId, String memberKey) {
         LandMembersManager.LandMembership membership = landMembers.get(landId);
         if (membership == null) return;
 
-        if (membership.operators().contains(memberQQ)) {
+        if (membership.operators().contains(memberKey)) {
             pl.sendMessage("§7该玩家已是领地管理");
             return;
         }
 
-        if (!membership.members().remove(memberQQ)) {
+        if (!membership.members().remove(memberKey)) {
             pl.sendMessage("§7该玩家不是普通成员，无法升级");
             return;
         }
 
-        membership.operators().add(memberQQ);
+        membership.operators().add(memberKey);
         BinaryEditor.writeLandMembers();
         pl.sendMessage("§b已将该成员升级为领地管理");
     }

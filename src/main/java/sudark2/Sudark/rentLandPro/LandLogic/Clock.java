@@ -41,13 +41,13 @@ public class Clock {
             int newDuration = currentDuration - 1;
             info.setLandDuration(newDuration);
 
-            String ownerQQ = info.getLandOwnerQQ();
+            String ownerKey = info.getLandOwnerKey();
             if (newDuration == 120) {
-                OneBotApi.sendP(ownerQQ, "[领地提醒] 您的领地 " + info.getLandName() + " 剩余 5天 租期");
+                OneBotApi.sendP(ownerKey, "[领地提醒] 您的领地 " + info.getLandName() + " 剩余 5天 租期");
             } else if (newDuration == 48) {
-                OneBotApi.sendP(ownerQQ, "[领地提醒] 您的领地 " + info.getLandName() + " 剩余 2天 租期，请尽快续费");
+                OneBotApi.sendP(ownerKey, "[领地提醒] 您的领地 " + info.getLandName() + " 剩余 2天 租期，请尽快续费");
             } else if (newDuration == 0) {
-                OneBotApi.sendP(ownerQQ, "[领地警告] 您的领地 " + info.getLandName() + " 已停止保护！");
+                OneBotApi.sendP(ownerKey, "[领地警告] 您的领地 " + info.getLandName() + " 已停止保护！");
                 expiredLands.add(landId);
             }
         }
@@ -65,8 +65,8 @@ public class Clock {
 
         if (info != null) {
             chunkKeys = info.getLandPile();
-            String ownerQQ = info.getLandOwnerQQ();
-            OneBotApi.sendP(ownerQQ, "§e[领地通知] §f您的领地 §b" + info.getLandName() + " §f因租期到期已被删除");
+            String ownerKey = info.getLandOwnerKey();
+            OneBotApi.sendP(ownerKey, "§e[领地通知] §f您的领地 §b" + info.getLandName() + " §f因租期到期已被删除");
         }
 
         landInfoMap.remove(landId);

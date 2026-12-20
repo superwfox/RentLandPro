@@ -52,7 +52,7 @@ public class LandCreationListener implements Listener {
     private static final long CREATION_TIMEOUT_TICKS = 20L * 60 * 5; // 5分钟 = 6000 ticks
 
     private static final Particle.DustTransition DUST_TRANSITION = new Particle.DustTransition(
-            Color.ORANGE, Color.YELLOW, 5.0f);
+            Color.ORANGE, Color.YELLOW, 4.0f);
 
     private static final int[] DX = {-1, 0, 1, -1, 1, -1, 0, 1};
     private static final int[] DZ = {-1, -1, -1, 0, 0, 1, 1, 1};
@@ -251,12 +251,12 @@ public class LandCreationListener implements Listener {
         Long editingLandId = editingLand.get(playerName);
 
         if (editingLandId == null) {
-            String qq = IdentityUtil.getUserQQ(playerName);
-            if (qq == null) {
-                pl.sendMessage("§e您尚未绑定QQ，无法创建领地");
+            String userKey = IdentityUtil.getUserKey(playerName);
+            if (userKey == null) {
+                pl.sendMessage("§b您尚未登记 Courier 用户，无法创建领地");
                 return;
             }
-            createNewLand(pl, qq, chunkKey, chunk);
+            createNewLand(pl, userKey, chunkKey, chunk);
             pl.setItemInHand(null);
             pl.getInventory().addItem(createLandEditMap(pl, chunkKey));
         } else {
@@ -306,18 +306,18 @@ public class LandCreationListener implements Listener {
         return false;
     }
 
-    private void createNewLand(Player pl, String qq, Long chunkKey, Chunk chunk) {
+    private void createNewLand(Player pl, String userKey, Long chunkKey, Chunk chunk) {
         String landName = "新领地-" + System.currentTimeMillis() % 10000;
         Material signature = Material.GRASS_BLOCK;
         int[] teleportPoint = {chunk.getX() * 16 + 8, chunk.getZ() * 16 + 8};
 
         LandInfoManager.LandInfo newLand = new LandInfoManager.LandInfo(
-                chunkKey, landName, qq, 1, signature, new Long[]{chunkKey}, teleportPoint);
+                chunkKey, landName, userKey, 1, signature, new Long[]{chunkKey}, teleportPoint);
 
         landInfoMap.put(chunkKey, newLand);
 
         Set<String> ops = new HashSet<>();
-        ops.add(qq);
+        ops.add(userKey);
         LandMembersManager.landMembers.put(chunkKey, new LandMembersManager.LandMembership(ops, new HashSet<>()));
 
         LinkedHashSet<Long> pending = new LinkedHashSet<>();
@@ -441,8 +441,8 @@ public class LandCreationListener implements Listener {
                 pl.sendMessage("§7面积: §e" + pending.size() + " §7区块 §7| §7退还: §e" + Math.abs(cost) + " §7级经验");
             }
         } else {
-            String ownerQQ = info.getLandOwnerQQ();
-            OneBotApi.sendLandCreatedNotice(playerName, ownerQQ, pending.size(), duration);
+            String ownerKey = info.getLandOwnerKey();
+            OneBotApi.sendLandCreatedNotice(playerName, ownerKey, pending.size(), duration);
             pl.sendMessage("§b领地 §e" + info.getLandName() + " §b创建完成！");
             pl.sendMessage("§7面积: §e" + pending.size() + " §7区块 §7| §7租期: §e" + duration + " §7天 §7| §7花费: §e" + cost + " §7级经验");
         }

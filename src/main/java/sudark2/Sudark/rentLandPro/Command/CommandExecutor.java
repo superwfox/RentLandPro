@@ -76,48 +76,48 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
             return;
         }
 
-        String requesterQQ = IdentityUtil.getUserQQ(pl.getName());
-        if (requesterQQ == null) {
-            pl.sendMessage("§c未找到你的QQ绑定，无法申请");
+        String requesterKey = IdentityUtil.getUserKey(pl.getName());
+        if (requesterKey == null) {
+            pl.sendMessage("§b未找到你的 Courier 用户登记，无法申请");
             return;
         }
 
-        String ownerQQ = landInfo.getLandOwnerQQ();
-        if (requesterQQ.equals(ownerQQ)) {
+        String ownerKey = landInfo.getLandOwnerKey();
+        if (requesterKey.equals(ownerKey)) {
             pl.sendMessage("§7你是该领地的地主");
             return;
         }
 
         LandMembersManager.LandMembership membership = landMembers.get(landInfo.getLandId());
         if (membership != null
-                && (membership.operators().contains(requesterQQ) || membership.members().contains(requesterQQ))) {
+                && (membership.operators().contains(requesterKey) || membership.members().contains(requesterKey))) {
             pl.sendMessage("§7你已经是该领地的成员");
             return;
         }
 
-        if (LandRequestManager.isOnCooldown(requesterQQ)) {
-            pl.sendMessage("§e申请冷却中，剩余 §b" + LandRequestManager.cooldownRemainingSec(requesterQQ) + " §e秒");
+        if (LandRequestManager.isOnCooldown(requesterKey)) {
+            pl.sendMessage("§e申请冷却中，剩余 §b" + LandRequestManager.cooldownRemainingSec(requesterKey) + " §e秒");
             return;
         }
 
         LandRequestManager.PendingRequest req = new LandRequestManager.PendingRequest(
-                requesterQQ, pl.getName(), landInfo.getLandId(), landInfo.getLandName(), ownerQQ);
+                requesterKey, pl.getName(), landInfo.getLandId(), landInfo.getLandName(), ownerKey);
         LandRequestManager.addRequest(req);
-        LandRequestManager.markUsed(requesterQQ);
+        LandRequestManager.markUsed(requesterKey);
 
-        String ownerName = IdentityUtil.getUserID(ownerQQ);
+        String ownerName = IdentityUtil.getPlayerName(ownerKey);
         Player ownerPlayer = ownerName != null ? Bukkit.getPlayerExact(ownerName) : null;
 
-        int index = LandRequestManager.getRequests(ownerQQ).size();
+        int index = LandRequestManager.getRequests(ownerKey).size();
 
         if (ownerPlayer != null && ownerPlayer.isOnline()) {
             ownerPlayer.sendMessage("[§e领地§f] §b" + pl.getName() + " §f请求成为§e" + landInfo.getLandName() + "§f的成员");
             ownerPlayer.sendMessage(" §7使用 /land yes/no " + index + " 同意或拒绝申请");
         } else {
-            String msg = "[领地消息] " + pl.getName() + "(" + requesterQQ + ") 申请 成为 " + landInfo.getLandName() + "的成员\n"
+            String msg = "[领地消息] " + pl.getName() + "(" + requesterKey + ") 申请 成为 " + landInfo.getLandName() + "的成员\n"
                     + " 发送 \"同意 " + index + "\" 同意\n"
                     + " 拒绝请无视该消息";
-            OneBotApi.sendP(ownerQQ, msg);
+            OneBotApi.sendP(ownerKey, msg);
         }
 
         pl.sendMessage("§b申请已发送，等待地主回应（2分钟内有效）");
@@ -136,13 +136,13 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
             return;
         }
 
-        String ownerQQ = IdentityUtil.getUserQQ(pl.getName());
-        if (ownerQQ == null) {
-            pl.sendMessage("§c未找到你的QQ绑定");
+        String ownerKey = IdentityUtil.getUserKey(pl.getName());
+        if (ownerKey == null) {
+            pl.sendMessage("§b未找到你的 Courier 用户登记");
             return;
         }
 
-        LandRequestManager.PendingRequest req = LandRequestManager.takeByIndex(ownerQQ, index);
+        LandRequestManager.PendingRequest req = LandRequestManager.takeByIndex(ownerKey, index);
         if (req == null) {
             pl.sendMessage("§7该申请不存在或已过期");
             return;
@@ -152,7 +152,7 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
             approveRequest(req);
             pl.sendMessage("§b已同意 §e" + req.requesterName + " §b加入领地 §e" + req.landName);
         } else {
-            OneBotApi.sendP(req.requesterQQ, "[领地] 系统已经拒绝你的领地申请");
+            OneBotApi.sendP(req.requesterKey, "[领地] 系统已经拒绝你的领地申请");
             pl.sendMessage("§7已拒绝 §e" + req.requesterName + " §7的申请");
         }
     }
@@ -163,7 +163,7 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
             membership = new LandMembersManager.LandMembership(new HashSet<>(), new HashSet<>());
             landMembers.put(req.landId, membership);
         }
-        membership.members().add(req.requesterQQ);
+        membership.members().add(req.requesterKey);
 
         BinaryEditor.writeLandMembers();
 
@@ -176,7 +176,7 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
         if (requester != null && requester.isOnline()) {
             requester.sendMessage("§b你的领地申请已被同意：§e" + req.landName);
         } else {
-            OneBotApi.sendP(req.requesterQQ, "[领地] 你的领地申请已被同意：" + req.landName);
+            OneBotApi.sendP(req.requesterKey, "[领地] 你的领地申请已被同意：" + req.landName);
         }
     }
 
@@ -206,7 +206,7 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
         }
 
         String landName = targetLand.getLandName();
-        String ownerQQ = targetLand.getLandOwnerQQ();
+        String ownerKey = targetLand.getLandOwnerKey();
         Long landId = targetLand.getLandId();
         int dayPrice = ConfigManager.calculateLandPrice(targetLand.getLandPile().length);
 
@@ -216,7 +216,7 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
 
         Clock.removeLand(landId);
 
-        OneBotApi.sendLandReturnNotice(ownerQQ, landName);
+        OneBotApi.sendLandReturnNotice(ownerKey, landName);
 
         pl.sendMessage("§b已收回领地「§e" + landName + "§b」并通知地主");
     }

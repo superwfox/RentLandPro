@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static sudark2.Sudark.rentLandPro.File.CourierCSVLoader.QQ2ID;
 import static sudark2.Sudark.rentLandPro.Util.ItemUtil.createHead;
 import static sudark2.Sudark.rentLandPro.Util.ItemUtil.createOption;
 
@@ -47,16 +46,16 @@ public class LandMembersMenu {
 
         // System.out.println(Arrays.toString(InventoryTempStorage.get(pl.getName())));
 
-        Set<String> allMemberQQs = new java.util.HashSet<>();
-        allMemberQQs.addAll(membership.operators());
-        allMemberQQs.addAll(membership.members());
+        Set<String> allMemberKeys = new java.util.HashSet<>();
+        allMemberKeys.addAll(membership.operators());
+        allMemberKeys.addAll(membership.members());
 
         List<Player> onlinePlayers = new ArrayList<>(Bukkit.getOnlinePlayers());
         int slotIdx = 0;
         for (Player online : onlinePlayers) {
             if (slotIdx >= 27) break;
-            String qq = IdentityUtil.getUserQQ(online.getName());
-            if (qq != null && allMemberQQs.contains(qq)) continue;
+            String userKey = IdentityUtil.getUserKey(online.getName());
+            if (userKey == null || allMemberKeys.contains(userKey)) continue;
             pl.getInventory().setItem(9 + slotIdx, createHead(online.getName(), "§7左键添加为成员", "", false));
             slotIdx++;
         }
@@ -79,12 +78,12 @@ public class LandMembersMenu {
         for (int i = startIdx; i < endIdx; i++) {
             String entry = allMembers.get(i);
             boolean isOp = entry.startsWith("OP:");
-            String qq = entry.substring(isOp ? 3 : 2);
-            String name = QQ2ID.get(qq);
+            String userKey = entry.substring(isOp ? 3 : 2);
+            String name = IdentityUtil.getPlayerName(userKey);
             if (name == null) name = "Unknown";
 
             String loreAction = isOp ? "§e领地管理 §7| §7左键移除" : "§f普通成员 §7| §7左键移除 §7| §7右键升级管理";
-            inv.setItem(slot++, createHead(name, loreAction, qq, isOp));
+            inv.setItem(slot++, createHead(name, loreAction, userKey, isOp));
         }
 
         if (page > 0) {
