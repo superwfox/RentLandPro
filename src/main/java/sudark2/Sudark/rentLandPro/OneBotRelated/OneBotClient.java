@@ -49,7 +49,10 @@ public class OneBotClient extends WebSocketClient {
             String id = QQProtocol.string(frame, "id");
             if (pending.remove(id) != null) {
                 if (!frame.has("ok") || !frame.get("ok").getAsBoolean()) {
-                    get().getLogger().warning("QQBotUtil 发送失败: " + id + "；请检查平台权限、额度和回复时限");
+                    var code = java.util.regex.Pattern.compile("^QQ HTTP [0-9]+ code=-?[0-9]+")
+                            .matcher(QQProtocol.string(frame, "error"));
+                    get().getLogger().warning("QQBotUtil 发送失败: " + id
+                            + (code.find() ? "，" + code.group() : "，请核对 QQBotUtil 同时段日志"));
                 }
                 return;
             }

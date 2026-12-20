@@ -7,7 +7,7 @@ public final class QQProtocol {
     public record Message(String scene, String target, Long userId, String userOpenId, String content,
                           String messageId, String reference, boolean unbound) {
         public boolean isOperator(java.util.Set<Long> operators) {
-            return scene.equals("private") && userId != null && operators.contains(userId);
+            return scene.equals("group") && userId != null && operators.contains(userId);
         }
     }
 

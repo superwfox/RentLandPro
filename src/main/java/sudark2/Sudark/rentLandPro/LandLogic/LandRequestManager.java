@@ -14,7 +14,10 @@ public class LandRequestManager {
     public static final long REQUEST_TIMEOUT_TICKS = 2 * 60 * 20L;
     public static final long COOLDOWN_MS = 2 * 60 * 1000L;
 
+    private static int nextNumber;
+
     public static final class PendingRequest {
+        public final int number = ++nextNumber;
         public final String requesterKey;
         public final String requesterName;
         public final Long landId;
@@ -64,7 +67,7 @@ public class LandRequestManager {
             public void run() {
                 PendingRequest removed = removeRequest(req.ownerKey, req);
                 if (removed != null) {
-                    OneBotApi.sendP(removed.requesterKey, "[领地] 系统已经拒绝你的领地申请");
+                    OneBotApi.sendG("[领地] " + removed.requesterName + "，你加入「" + removed.landName + "」的申请已超时。");
                 }
             }
         };
@@ -72,16 +75,12 @@ public class LandRequestManager {
         req.timeoutTask = task;
     }
 
-    public static synchronized List<PendingRequest> getRequests(String ownerKey) {
+    public static synchronized PendingRequest takeByIndex(String ownerKey, int number) {
         List<PendingRequest> list = requestsByOwner.get(ownerKey);
-        if (list == null) return List.of();
-        return new ArrayList<>(list);
-    }
-
-    public static synchronized PendingRequest takeByIndex(String ownerKey, int index1Based) {
-        List<PendingRequest> list = requestsByOwner.get(ownerKey);
-        if (list == null || index1Based < 1 || index1Based > list.size()) return null;
-        PendingRequest req = list.remove(index1Based - 1);
+        if (list == null) return null;
+        PendingRequest req = list.stream().filter(item -> item.number == number).findFirst().orElse(null);
+        if (req == null) return null;
+        list.remove(req);
         if (list.isEmpty()) requestsByOwner.remove(ownerKey);
         if (req.timeoutTask != null) {
             try { req.timeoutTask.cancel(); } catch (Exception ignored) {}

@@ -6,7 +6,7 @@ import sudark2.Sudark.rentLandPro.RentLandPro;
 
 public class OneBotHandler {
     public static void handle(QQProtocol.Message message) {
-        if (message.scene().equals("group") && !message.target().equals(ConfigManager.GroupId)) return;
+        if (!message.scene().equals("group") || !message.target().equals(ConfigManager.GroupId)) return;
         Bukkit.getScheduler().runTask(RentLandPro.get(), () -> {
             if (!RentLandPro.get().isEnabled()) return;
             var prompt = QQProtocol.identityPrompt(message);
@@ -17,11 +17,8 @@ public class OneBotHandler {
             }
             OneBotApi.withReply(message, () -> {
                 String identity = message.userId() == null ? "" : "uid:" + message.userId();
-                if (message.scene().equals("private")) {
-                    PrivateCommandHandler.handle(identity, message.content());
-                } else {
-                    GroupCommandHandler.handle(identity, message.content());
-                }
+                String command = message.content().strip();
+                GroupCommandHandler.handle(identity, command);
             });
         });
     }

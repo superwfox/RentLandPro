@@ -42,18 +42,17 @@ public class Clock {
             info.setLandDuration(newDuration);
 
             String ownerKey = info.getLandOwnerKey();
-            if (newDuration == 120) {
-                OneBotApi.sendP(ownerKey, "[领地提醒] 您的领地 " + info.getLandName() + " 剩余 5天 租期");
-            } else if (newDuration == 48) {
-                OneBotApi.sendP(ownerKey, "[领地提醒] 您的领地 " + info.getLandName() + " 剩余 2天 租期，请尽快续费");
+            if (newDuration == 120 || newDuration == 48) {
+                OneBotApi.rentNotice(ownerKey, info.getLandName(), info.getLandPile().length, newDuration / 24);
             } else if (newDuration == 0) {
-                OneBotApi.sendP(ownerKey, "[领地警告] 您的领地 " + info.getLandName() + " 已停止保护！");
                 expiredLands.add(landId);
             }
         }
 
         for (Long landId : expiredLands) {
+            var info = landInfoMap.get(landId);
             removeLand(landId);
+            OneBotApi.notifyOwner(info.getLandOwnerKey(), "「" + info.getLandName() + "」已到期，保护已停止，领地已删除。");
         }
 
         BinaryEditor.writeLandInfo();
@@ -65,8 +64,6 @@ public class Clock {
 
         if (info != null) {
             chunkKeys = info.getLandPile();
-            String ownerKey = info.getLandOwnerKey();
-            OneBotApi.sendP(ownerKey, "§e[领地通知] §f您的领地 §b" + info.getLandName() + " §f因租期到期已被删除");
         }
 
         landInfoMap.remove(landId);

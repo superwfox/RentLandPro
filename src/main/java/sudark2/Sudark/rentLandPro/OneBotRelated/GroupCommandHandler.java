@@ -4,6 +4,7 @@ import sudark2.Sudark.rentLandPro.File.LandInfoManager;
 import sudark2.Sudark.rentLandPro.File.LandMembersManager;
 import sudark2.Sudark.rentLandPro.Util.IdentityUtil;
 
+import static sudark2.Sudark.rentLandPro.OneBotRelated.OneBotApi.bold;
 import static sudark2.Sudark.rentLandPro.File.LandInfoManager.landInfoMap;
 import static sudark2.Sudark.rentLandPro.File.LandMembersManager.landMembers;
 
@@ -18,6 +19,8 @@ public class GroupCommandHandler {
             handleLandList();
         } else if (msg.startsWith("查询领地 ")) {
             handleQueryLand(msg.substring(5));
+        } else if (msg.startsWith("同意 ") || msg.equals("领地总览")) {
+            GroupManagement.handle(userKey, msg);
         }
     }
 
@@ -29,7 +32,7 @@ public class GroupCommandHandler {
         }
 
         StringBuilder sb = new StringBuilder();
-        sb.append("[我的领地]\n");
+
         int count = 0;
 
         for (var entry : landMembers.entrySet()) {
@@ -42,15 +45,15 @@ public class GroupCommandHandler {
             if (info == null) continue;
 
             String role = m.operators().contains(userKey) ? "地主" : "成员";
-            sb.append(info.getLandName())
-              .append(" | ").append(info.getLandPile().length).append("区块")
-              .append(" | 剩余").append(info.getDurationDaysDisplay()).append("天")
-              .append(" (").append(role).append(")\n");
+            sb.append("\n\n").append(bold(info.getLandName())).append("　").append(role)
+                    .append("  \n").append(info.getLandPile().length).append(" 区块 · 剩余 ")
+                    .append(info.getDurationDaysDisplay()).append(" 天");
             count++;
         }
 
         if (count == 0) sb.append("暂无领地");
-        OneBotApi.sendG(sb.toString());
+        OneBotApi.markdown("## 我的领地\n\n" + bold(playerName) + " · 共 " + bold(count + " 个领地")
+                + (count == 0 ? "\n\n" : "") + sb);
     }
 
     private static void handleLandList() {
@@ -59,21 +62,21 @@ public class GroupCommandHandler {
             return;
         }
 
-        StringBuilder sb = new StringBuilder("[领地列表]\n");
+        StringBuilder sb = new StringBuilder("## 领地列表\n\n共 " + bold(landInfoMap.size() + " 个领地"));
         int i = 0;
         for (var info : landInfoMap.values()) {
             if (i >= 20) {
-                sb.append("... 共 ").append(landInfoMap.size()).append(" 个领地");
+                sb.append("\n\n仅展示前 20 个领地");
                 break;
             }
             String ownerName = IdentityUtil.getPlayerName(info.getLandOwnerKey());
-            sb.append(info.getLandName())
-              .append(" | ").append(ownerName != null ? ownerName : "?")
-              .append(" | ").append(info.getLandPile().length).append("区块")
-              .append(" | 剩余").append(info.getDurationDaysDisplay()).append("天\n");
+            sb.append("\n\n").append(bold(String.format("%02d　%s", i + 1, info.getLandName())))
+                    .append("  \n").append(ownerName == null ? "未知地主" : bold(ownerName))
+                    .append(" · ").append(info.getLandPile().length).append(" 区块 · 剩余 ")
+                    .append(info.getDurationDaysDisplay()).append(" 天");
             i++;
         }
-        OneBotApi.sendG(sb.toString());
+        OneBotApi.markdown(sb.toString());
     }
 
     private static void handleQueryLand(String landName) {
@@ -81,12 +84,10 @@ public class GroupCommandHandler {
         for (var info : landInfoMap.values()) {
             if (info.getLandName().equals(landName)) {
                 String ownerName = IdentityUtil.getPlayerName(info.getLandOwnerKey());
-                String msg = "[领地信息]\n" +
-                        "名称: " + info.getLandName() + "\n" +
-                        "地主: " + (ownerName != null ? ownerName : "?") + "\n" +
-                        "面积: " + info.getLandPile().length + " 区块\n" +
-                        "租期: 剩余 " + info.getDurationDaysDisplay() + " 天";
-                OneBotApi.sendG(msg);
+                OneBotApi.markdown("## 领地信息\n\n" + bold(info.getLandName())
+                        + "\n\n地主　" + bold(ownerName == null ? "未知地主" : ownerName)
+                        + "\n\n面积　" + bold(info.getLandPile().length + " 区块")
+                        + "\n\n租期　剩余 " + bold(info.getDurationDaysDisplay() + " 天"));
                 return;
             }
         }

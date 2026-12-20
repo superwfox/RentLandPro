@@ -18,7 +18,7 @@ import sudark2.Sudark.rentLandPro.File.LandFunctionsManager;
 import sudark2.Sudark.rentLandPro.File.LandInfoManager;
 import sudark2.Sudark.rentLandPro.File.LandMembersManager;
 import sudark2.Sudark.rentLandPro.InventoryMenu.LandMembersMenu;
-import sudark2.Sudark.rentLandPro.OneBotRelated.OneBotApi;
+import org.bukkit.Bukkit;
 import sudark2.Sudark.rentLandPro.Util.ChunkKeyUtil;
 import sudark2.Sudark.rentLandPro.Util.IdentityUtil;
 import sudark2.Sudark.rentLandPro.Util.LevelNameUtil;
@@ -172,8 +172,11 @@ public class GeneralListener implements Listener {
         long now = System.currentTimeMillis();
 
         if (lastAlert == null || now - lastAlert > VISITOR_ALERT_COOLDOWN) {
+            String name = IdentityUtil.getPlayerName(ownerKey);
+            Player owner = name == null ? null : Bukkit.getPlayerExact(name);
+            if (owner == null) return;
             visitorAlertCooldown.put(cooldownKey, now);
-            OneBotApi.sendVisitorAlert(ownerKey, pl.getName(), landInfo.getLandName());
+            owner.sendMessage("§7[领地提醒] §f" + pl.getName() + " §7进入了你的领地 §e" + landInfo.getLandName());
         }
     }
 

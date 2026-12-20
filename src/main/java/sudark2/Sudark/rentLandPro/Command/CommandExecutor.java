@@ -108,16 +108,13 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
         String ownerName = IdentityUtil.getPlayerName(ownerKey);
         Player ownerPlayer = ownerName != null ? Bukkit.getPlayerExact(ownerName) : null;
 
-        int index = LandRequestManager.getRequests(ownerKey).size();
+        int index = req.number;
 
         if (ownerPlayer != null && ownerPlayer.isOnline()) {
             ownerPlayer.sendMessage("[§e领地§f] §b" + pl.getName() + " §f请求成为§e" + landInfo.getLandName() + "§f的成员");
             ownerPlayer.sendMessage(" §7使用 /land yes/no " + index + " 同意或拒绝申请");
         } else {
-            String msg = "[领地消息] " + pl.getName() + "(" + requesterKey + ") 申请 成为 " + landInfo.getLandName() + "的成员\n"
-                    + " 发送 \"同意 " + index + "\" 同意\n"
-                    + " 拒绝请无视该消息";
-            OneBotApi.sendP(ownerKey, msg);
+            OneBotApi.requestNotice(ownerKey, pl.getName(), landInfo.getLandName(), index);
         }
 
         pl.sendMessage("§b申请已发送，等待地主回应（2分钟内有效）");
@@ -149,15 +146,20 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
         }
 
         if (approve) {
-            approveRequest(req);
+            if (!approveRequest(req)) {
+                pl.sendMessage("§b领地或地主已变更，申请失效。");
+                return;
+            }
             pl.sendMessage("§b已同意 §e" + req.requesterName + " §b加入领地 §e" + req.landName);
         } else {
-            OneBotApi.sendP(req.requesterKey, "[领地] 系统已经拒绝你的领地申请");
+            OneBotApi.sendG("[领地] " + req.requesterName + "，你加入「" + req.landName + "」的申请已被拒绝。");
             pl.sendMessage("§7已拒绝 §e" + req.requesterName + " §7的申请");
         }
     }
 
-    public static void approveRequest(LandRequestManager.PendingRequest req) {
+    public static boolean approveRequest(LandRequestManager.PendingRequest req) {
+        LandInfoManager.LandInfo current = landInfoMap.get(req.landId);
+        if (current == null || !req.ownerKey.equals(current.getLandOwnerKey())) return false;
         LandMembersManager.LandMembership membership = landMembers.get(req.landId);
         if (membership == null) {
             membership = new LandMembersManager.LandMembership(new HashSet<>(), new HashSet<>());
@@ -175,9 +177,9 @@ public class CommandExecutor implements org.bukkit.command.CommandExecutor {
         Player requester = Bukkit.getPlayerExact(req.requesterName);
         if (requester != null && requester.isOnline()) {
             requester.sendMessage("§b你的领地申请已被同意：§e" + req.landName);
-        } else {
-            OneBotApi.sendP(req.requesterKey, "[领地] 你的领地申请已被同意：" + req.landName);
         }
+        OneBotApi.sendG("[领地] " + req.requesterName + "，你已成功加入「" + current.getLandName() + "」。");
+        return true;
     }
 
     private void handleLandReturn(Player pl) {

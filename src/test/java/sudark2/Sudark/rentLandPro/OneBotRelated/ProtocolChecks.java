@@ -24,7 +24,7 @@ public final class ProtocolChecks {
         check(reply.get("content").getAsString().equals("收到"));
         check(reply.getAsJsonObject("message_reference").get("message_id").getAsString().equals("INDEX"));
         check(!QQProtocol.send("private", "uid:10001", "通知", message, 1).has("msg_id"));
-        check(!message.isOperator(java.util.Set.of(10001L)));
+        check(message.isOperator(java.util.Set.of(10001L)));
         check(!QQProtocol.send("group", "OTHER", "通知", message, 1).has("msg_id"));
         frame.addProperty("binding_error", "conflict");
         check(QQProtocol.parse(frame).userOpenId().isEmpty());
@@ -76,7 +76,7 @@ public final class ProtocolChecks {
         directFrame.addProperty("user_id", "10004");
         directFrame.remove("user_openid");
         check(QQProtocol.parse(directFrame) == null);
-        check(direct.isOperator(java.util.Set.of(10001L)));
+        check(!direct.isOperator(java.util.Set.of(10001L)));
         check(!merged.isOperator(java.util.Set.of(10001L)));
         check(!unbound.isOperator(java.util.Set.of(10001L)));
         var notice = QQProtocol.send("private", "uid:10004", "通知", null, 1);

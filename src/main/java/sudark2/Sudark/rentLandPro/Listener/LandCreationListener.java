@@ -441,8 +441,7 @@ public class LandCreationListener implements Listener {
                 pl.sendMessage("§7面积: §e" + pending.size() + " §7区块 §7| §7退还: §e" + Math.abs(cost) + " §7级经验");
             }
         } else {
-            String ownerKey = info.getLandOwnerKey();
-            OneBotApi.sendLandCreatedNotice(playerName, ownerKey, pending.size(), duration);
+            OneBotApi.sendLandCreatedNotice(playerName, info.getLandName(), pending.size(), duration);
             pl.sendMessage("§b领地 §e" + info.getLandName() + " §b创建完成！");
             pl.sendMessage("§7面积: §e" + pending.size() + " §7区块 §7| §7租期: §e" + duration + " §7天 §7| §7花费: §e" + cost + " §7级经验");
         }
